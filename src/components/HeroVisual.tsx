@@ -37,7 +37,7 @@ export function HeroVisual() {
 
         {/* Overlay: illustrative growth curve */}
         <div
-          className="absolute -left-4 top-[12%] w-36 animate-float rounded-2xl border border-white/10 bg-ink-900/90 p-3 shadow-xl backdrop-blur sm:-left-10 sm:w-44"
+          className="absolute -left-4 top-[54%] w-36 animate-float sm:top-[12%] rounded-2xl border border-white/10 bg-ink-900/90 p-3 shadow-xl backdrop-blur sm:-left-10 sm:w-44"
           aria-hidden
         >
           <p className="text-[0.6rem] font-semibold uppercase tracking-widest text-slate-400">Growth path</p>

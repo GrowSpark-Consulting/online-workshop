@@ -1,6 +1,7 @@
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
+import { RegisterJump } from "@/components/RegisterJump";
 import { StickyMobileCta } from "@/components/StickyMobileCta";
 import { Activities } from "@/components/sections/Activities";
 import { Brochure } from "@/components/sections/Brochure";
@@ -54,6 +55,7 @@ export default function LandingPage() {
       </main>
       <Footer />
       <StickyMobileCta />
+      <RegisterJump />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
     </>
   );
