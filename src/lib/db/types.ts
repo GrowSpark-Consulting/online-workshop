@@ -1,0 +1,71 @@
+export type PaymentStatus =
+  | "pending_payment"
+  | "payment_processing"
+  | "paid"
+  | "payment_failed"
+  | "payment_cancelled";
+
+export type CrmSyncStatus = "pending" | "synced" | "failed";
+
+export type Registration = {
+  id: string;
+  eventSlug: string;
+  eventName: string;
+
+  fullName: string;
+  /** E.164, e.g. +919876543210 */
+  phone: string;
+  /** lower-cased */
+  email: string;
+  businessName: string;
+  industry: string;
+  city: string;
+
+  amountPaise: number;
+  currency: string;
+  status: PaymentStatus;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  paymentFailureReason: string | null;
+  checkoutAttempts: number;
+  paidAt: string | null;
+
+  /**
+   * CRM outbox state. Every change to the registration bumps `version` and sets
+   * crmSyncStatus = "pending"; the CRM worker syncs the latest snapshot and
+   * only marks it synced if `version` has not changed meanwhile.
+   */
+  version: number;
+  crmSyncStatus: CrmSyncStatus;
+  crmSyncedVersion: number;
+  crmRecordId: string | null;
+  crmSyncAttempts: number;
+  crmNextAttemptAt: string | null;
+  crmLastError: string | null;
+
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Mutator = (current: Registration) => Registration | null;
+
+export interface RegistrationStore {
+  get(id: string): Promise<Registration | null>;
+  findByOrderId(orderId: string): Promise<Registration | null>;
+  /** Finds a registration for this event matching the email OR phone. Prefers a paid one. */
+  findByContact(eventSlug: string, email: string, phone: string): Promise<Registration | null>;
+  insert(reg: Registration): Promise<void>;
+  /**
+   * Atomically read-modify-write a registration. Return null from the mutator
+   * to leave it unchanged. Returns the stored value after the operation.
+   */
+  update(id: string, mutate: Mutator): Promise<Registration | null>;
+  /** Registrations whose CRM sync is pending and due. */
+  listCrmDue(nowIso: string, limit: number): Promise<Registration[]>;
+  /** Records a webhook event id; returns false if it was already processed. */
+  claimWebhookEvent(eventId: string): Promise<boolean>;
+  /** Releases a claimed webhook event so Razorpay's retry can process it again. */
+  releaseWebhookEvent(eventId: string): Promise<void>;
+}
