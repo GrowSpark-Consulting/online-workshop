@@ -1,6 +1,7 @@
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { eventConfig, priceLabel } from "@/config/event";
 import { RegistrationForm } from "../RegistrationForm";
+import { ScheduleChips } from "../ScheduleChips";
 
 const included = [
   "Interactive business scaling workshop",
@@ -30,6 +31,7 @@ export function Register() {
           <p className="mt-5 text-lg leading-relaxed text-slate-300">
             Complete your details and proceed to secure payment.
           </p>
+          <ScheduleChips className="mt-6" />
 
           <ul className="mt-6 space-y-2.5 sm:mt-8 sm:space-y-3">
             {included.map((i) => (

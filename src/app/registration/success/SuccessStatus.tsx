@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowLeft, CalendarDays, CheckCircle2, Clock, Loader2, Mail, MonitorPlay } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
+import { ScheduleChips } from "@/components/ScheduleChips";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { eventConfig, priceLabel } from "@/config/event";
@@ -96,13 +97,6 @@ export function SuccessStatus() {
 }
 
 function Confirmed({ firstName }: { firstName: string | null }) {
-  const { schedule } = eventConfig;
-  const details = [
-    schedule.date && { icon: CalendarDays, text: schedule.date },
-    schedule.time && { icon: Clock, text: schedule.time },
-    schedule.format && { icon: MonitorPlay, text: schedule.format },
-  ].filter(Boolean) as { icon: typeof Clock; text: string }[];
-
   return (
     <div className="w-full max-w-2xl rounded-3xl border border-brand-400/25 bg-white/[0.04] px-5 py-8 text-center shadow-2xl backdrop-blur sm:p-12" role="status">
       <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-500/15 ring-8 ring-brand-500/10">
@@ -115,16 +109,7 @@ function Confirmed({ firstName }: { firstName: string | null }) {
         {priceLabel} has been received.
       </p>
 
-      {details.length > 0 && (
-        <ul className="mt-8 flex flex-wrap justify-center gap-2">
-          {details.map((d) => (
-            <li key={d.text} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200">
-              <d.icon className="h-4 w-4 text-brand-300" aria-hidden />
-              {d.text}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ScheduleChips align="center" className="mt-8" />
 
       {eventConfig.whatsappCommunityUrl && (
         <div className="mt-8 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/10 p-4 sm:p-6">

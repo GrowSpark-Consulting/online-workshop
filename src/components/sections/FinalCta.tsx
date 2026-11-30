@@ -1,5 +1,6 @@
 import { eventConfig, priceLabel } from "@/config/event";
 import { Logo } from "../Logo";
+import { ScheduleChips } from "../ScheduleChips";
 import { BrochureButton, RegisterButton } from "../ui";
 
 export function FinalCta({ brochureAvailable }: { brochureAvailable: boolean }) {
@@ -20,6 +21,7 @@ export function FinalCta({ brochureAvailable }: { brochureAvailable: boolean }) 
         <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-300 sm:text-xl">
           Understand your business. Identify your bottlenecks. Build your scaling plan.
         </p>
+        <ScheduleChips align="center" className="mt-8" />
         <p className="mt-8 text-lg font-semibold text-white">
           Join {eventConfig.name} for just <span className="text-3xl font-extrabold text-brand-300">{priceLabel}</span>
         </p>

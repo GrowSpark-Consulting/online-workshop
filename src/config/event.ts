@@ -39,10 +39,10 @@ export const eventConfig = {
    * anything that is null. Example: date: "Saturday, 14 March 2027".
    */
   schedule: {
-    date: null as string | null,
-    time: null as string | null,
+    date: null as string | null, // e.g. "Saturday, 13 December 2026"
+    time: null as string | null, // e.g. "10:00 AM – 1:00 PM IST"
     format: null as string | null, // e.g. "Live online (Zoom)"
-    duration: null as string | null,
+    duration: null as string | null, // e.g. "3 hours"
   },
 
   /** Brochure PDF. Put the file in /public/brochure/ or use an absolute URL. */

@@ -12,7 +12,8 @@ import { Learn } from "@/components/sections/Learn";
 import { Problems } from "@/components/sections/Problems";
 import { Register } from "@/components/sections/Register";
 import { Testimonials } from "@/components/sections/Testimonials";
-import { eventConfig, faqs } from "@/config/event";
+import { eventConfig } from "@/config/event";
+import { getFaqs } from "@/lib/faqs";
 import { isBrochureAvailable } from "@/lib/brochure";
 
 export default function LandingPage() {
@@ -24,7 +25,7 @@ export default function LandingPage() {
       { "@type": "Organization", name: eventConfig.organiser },
       {
         "@type": "FAQPage",
-        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        mainEntity: getFaqs().map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
       },
     ],
   };

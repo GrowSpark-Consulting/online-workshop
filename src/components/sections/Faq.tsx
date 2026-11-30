@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
-import { faqs, priceLabel } from "@/config/event";
+import { priceLabel } from "@/config/event";
+import { getFaqs } from "@/lib/faqs";
 import { RegisterButton, SectionHeading } from "../ui";
 
 /** Native <details> accordion: keyboard and screen-reader accessible without JS. */
@@ -9,7 +10,7 @@ export function Faq() {
       <div className="container max-w-3xl">
         <SectionHeading eyebrow="FAQ" title={<span id="faq-title">Frequently Asked Questions</span>} />
         <div className="mt-8 space-y-3 sm:mt-12">
-          {faqs.map((f, i) => (
+          {getFaqs().map((f, i) => (
             <details
               key={f.q}
               className="group rounded-2xl border border-slate-200 bg-white shadow-card open:shadow-lift"

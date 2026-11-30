@@ -1,17 +1,10 @@
-import { CalendarDays, Clock, MonitorPlay, ShieldCheck, Timer } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { eventConfig } from "@/config/event";
 import { HeroVisual } from "./HeroVisual";
+import { ScheduleChips } from "./ScheduleChips";
 import { BrochureButton, PricePill, RegisterButton } from "./ui";
 
 export function Hero({ brochureAvailable }: { brochureAvailable: boolean }) {
-  const { schedule } = eventConfig;
-  const chips = [
-    schedule.date && { icon: CalendarDays, text: schedule.date },
-    schedule.time && { icon: Clock, text: schedule.time },
-    schedule.format && { icon: MonitorPlay, text: schedule.format },
-    schedule.duration && { icon: Timer, text: schedule.duration },
-  ].filter(Boolean) as { icon: typeof Clock; text: string }[];
-
   return (
     <section id="top" className="dark-section relative overflow-hidden bg-ink-950 pb-14 pt-24 sm:pb-24 sm:pt-32 lg:pt-36">
       {/* background */}
@@ -37,19 +30,7 @@ export function Hero({ brochureAvailable }: { brochureAvailable: boolean }) {
             stronger team, and create systems that support business growth.
           </p>
 
-          {chips.length > 0 && (
-            <ul className="mt-5 flex flex-wrap justify-center gap-2 lg:justify-start">
-              {chips.map((c) => (
-                <li
-                  key={c.text}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm text-slate-200"
-                >
-                  <c.icon className="h-4 w-4 text-brand-300" aria-hidden />
-                  {c.text}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ScheduleChips align="responsive" className="mt-6" />
 
           <div className="mt-7">
             <PricePill />
