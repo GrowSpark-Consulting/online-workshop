@@ -16,7 +16,9 @@ export function getStore(): RegistrationStore {
       globalForStore.__registrationStore = new PgStore(env.databaseUrl);
     } else {
       if (process.env.VERCEL) {
-        logger.warn("DATABASE_URL is not set on a serverless host – file storage is NOT durable here.");
+        // Vercel's filesystem is read-only and temporary: registrations would be lost.
+        logger.error("DATABASE_URL is not set. Add a Postgres database (Vercel → Storage → Neon) and redeploy.");
+        throw new Error("Storage not configured: DATABASE_URL is required on Vercel");
       }
       globalForStore.__registrationStore = new FileStore(env.dataDir);
     }

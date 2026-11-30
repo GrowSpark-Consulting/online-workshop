@@ -185,7 +185,7 @@ How the sync works:
 
 ### CRM retry cron
 Call `GET /api/cron/crm-sync` every 5 minutes with header `Authorization: Bearer $CRON_SECRET`.
-- **Vercel:** `vercel.json` already schedules it; set `CRON_SECRET` in project env vars.
+- **Vercel:** `vercel.json` schedules it once a day (03:30 UTC), the most the free Hobby plan allows; on Pro you can change it to `*/5 * * * *`. Failed syncs are also retried automatically whenever a new registration comes in. Set `CRON_SECRET` in project env vars.
 - **VPS:** `*/5 * * * * curl -fsS -H "Authorization: Bearer <secret>" https://<domain>/api/cron/crm-sync`
 
 ---
