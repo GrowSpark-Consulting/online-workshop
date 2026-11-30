@@ -77,6 +77,13 @@ export const eventConfig = {
     phone: null as string | null, // e.g. "+91 9XXXXXXXXX"
   },
 
+  /**
+   * WhatsApp Community invite link, shown as a "Join" button on the
+   * registration-confirmed page. Leave null to hide the button.
+   * e.g. "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX"
+   */
+  whatsappCommunityUrl: null as string | null,
+
   seo: {
     title: "The Business Scaling Lab – Practical Business Scaling Workshop | Grow Spark Consulting",
     description:

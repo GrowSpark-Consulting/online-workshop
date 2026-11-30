@@ -104,7 +104,7 @@ function Confirmed({ firstName }: { firstName: string | null }) {
   ].filter(Boolean) as { icon: typeof Clock; text: string }[];
 
   return (
-    <div className="w-full max-w-2xl rounded-3xl border border-brand-400/25 bg-white/[0.04] p-8 text-center shadow-2xl backdrop-blur sm:p-12" role="status">
+    <div className="w-full max-w-2xl rounded-3xl border border-brand-400/25 bg-white/[0.04] px-5 py-8 text-center shadow-2xl backdrop-blur sm:p-12" role="status">
       <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-500/15 ring-8 ring-brand-500/10">
         <CheckCircle2 className="h-11 w-11 text-brand-400" aria-hidden />
       </div>
@@ -126,7 +126,25 @@ function Confirmed({ firstName }: { firstName: string | null }) {
         </ul>
       )}
 
-      <div className="mt-8 flex items-start gap-3 rounded-2xl border border-white/10 bg-ink-900/60 p-5 text-left">
+      {eventConfig.whatsappCommunityUrl && (
+        <div className="mt-8 rounded-2xl border border-[#25D366]/30 bg-[#25D366]/10 p-4 sm:p-6">
+          <p className="text-base font-bold text-white">Next step: join our WhatsApp Community</p>
+          <p className="mt-1 text-sm leading-relaxed text-slate-300">
+            Get workshop updates, reminders and announcements directly on WhatsApp.
+          </p>
+          <a
+            href={eventConfig.whatsappCommunityUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#25D366] px-4 py-3.5 text-[0.95rem] font-bold sm:px-6 sm:text-base text-[#06301a] shadow-lg shadow-[#25D366]/30 transition hover:-translate-y-0.5 hover:bg-[#2fe474] sm:w-auto"
+          >
+            <WhatsAppIcon className="h-5 w-5" />
+            Join WhatsApp Community
+          </a>
+        </div>
+      )}
+
+      <div className="mt-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-ink-900/60 p-5 text-left">
         <Mail className="mt-0.5 h-5 w-5 shrink-0 text-brand-400" aria-hidden />
         <p className="text-sm leading-relaxed text-slate-300">
           The {eventConfig.organiser} team will share the workshop details with you using the email address and phone
@@ -138,5 +156,13 @@ function Confirmed({ firstName }: { firstName: string | null }) {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Back to workshop page
       </Link>
     </div>
+  );
+}
+
+function WhatsAppIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.47-1.76-1.65-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.91-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.75-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.23-9.43 9.44-9.43a9.4 9.4 0 0 1 9.43 9.44c0 5.2-4.23 9.43-9.44 9.43m8.03-17.47A11.3 11.3 0 0 0 12.05.7C5.8.7.7 5.79.7 12.05c0 2 .52 3.95 1.52 5.67L.6 23.3l5.72-1.5a11.3 11.3 0 0 0 5.42 1.38h.01c6.26 0 11.35-5.1 11.35-11.35 0-3.03-1.18-5.88-3.32-8.02" />
+    </svg>
   );
 }
