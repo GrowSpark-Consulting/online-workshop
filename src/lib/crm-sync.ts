@@ -84,7 +84,7 @@ async function doSync(id: string, depth = 0): Promise<void> {
     // a partial failure never creates duplicates.
     if (useSheet) {
       const sheet = await upsertSheetRow(reg);
-      logger.info("Google Sheet sync ok", { registrationId: id, action: sheet.action, row: sheet.row, status: reg.status });
+      logger.info("Google Sheet sync ok", { registrationId: id, action: sheet.action, row: sheet.row, status: reg.status, email: sheet.email });
     }
     const zoho = useZoho ? await upsertRecord(buildCrmRecord(reg)) : null;
     const after = await store.update(id, (cur) => ({

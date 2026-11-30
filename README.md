@@ -133,7 +133,24 @@ attached to the sheet receives the data.
 
 Columns: Registration ID · Registered At (IST) · Full Name · Phone · Email · Business Name ·
 Industry · City · Event · Fee (₹) · Payment Status · Razorpay Order ID · Razorpay Payment ID ·
-Paid At (IST) · Lead Source · Last Updated (IST).
+Paid At (IST) · Lead Source · Last Updated (IST) · Confirmation Email Sent (IST).
+
+### Payment confirmation email
+
+When a row becomes **Paid**, the same Apps Script emails the registrant from the Google
+account that owns the script (sender name "Grow Spark Consulting"). The email has the
+workshop date, time, format and duration, the WhatsApp Community button, a note that
+joining details will follow, and the payment and registration IDs. All of these come from
+`src/config/event.ts`, so changing the schedule there updates the email too.
+
+- **Sent once:** the time is stamped in column Q (*Confirmation Email Sent*). Repeat syncs
+  (checkout plus webhook) never send a second email.
+- **Retries:** if sending fails (for example the Gmail daily limit), the row is still saved,
+  column Q stays empty, and the website retries automatically until the email goes out.
+- **Daily limit:** about 100 emails/day on a free Gmail account, about 1,500/day on Google
+  Workspace. Opening the Web app URL in a browser shows `emailQuotaLeftToday`.
+- **To resend** to someone, clear their cell in column Q; the email goes out on the next
+  sync of that registration.
 
 Notes:
 - Requests without the correct secret are rejected, so the public URL can't be used to add junk rows.
