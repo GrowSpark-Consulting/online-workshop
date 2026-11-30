@@ -11,6 +11,8 @@ export type Registration = {
   id: string;
   eventSlug: string;
   eventName: string;
+  /** Workshop date this registration is for (eventConfig.schedule.date at sign-up). */
+  eventDate?: string | null;
 
   fullName: string;
   /** E.164, e.g. +919876543210 */
@@ -54,8 +56,8 @@ export type Mutator = (current: Registration) => Registration | null;
 export interface RegistrationStore {
   get(id: string): Promise<Registration | null>;
   findByOrderId(orderId: string): Promise<Registration | null>;
-  /** Finds a registration for this event matching the email OR phone. Prefers a paid one. */
-  findByContact(eventSlug: string, email: string, phone: string): Promise<Registration | null>;
+  /** Finds a registration for these edition keys matching the email OR phone. Prefers a paid one. */
+  findByContact(eventSlugs: string[], email: string, phone: string): Promise<Registration | null>;
   insert(reg: Registration): Promise<void>;
   /**
    * Atomically read-modify-write a registration. Return null from the mutator

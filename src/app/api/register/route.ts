@@ -5,6 +5,7 @@ import { processCrmQueue, syncRegistrationToCrm } from "@/lib/crm-sync";
 import { getStore, type Registration } from "@/lib/db";
 import { env, isRazorpayConfigured } from "@/lib/env";
 import { logger, maskEmail } from "@/lib/logger";
+import { currentEditionKey, editionKeysToMatch } from "@/lib/edition";
 import { createOrder, fetchOrder } from "@/lib/razorpay";
 import { reconcileWithRazorpay, withChange } from "@/lib/registration-service";
 import { clientIp, isSameOrigin, jsonError, jsonOk, rateLimit } from "@/lib/request";
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
 
   try {
     // ── 1. Save (or update) the registration BEFORE any payment step ──────────
-    let reg = await store.findByContact(eventConfig.slug, email, phone);
+    let reg = await store.findByContact(editionKeysToMatch(), email, phone);
 
     if (reg && reg.status !== "paid" && reg.razorpayOrderId && isRazorpayConfigured()) {
       // A previous attempt may have succeeded (e.g. webhook not yet received).
@@ -74,7 +75,8 @@ export async function POST(req: Request) {
     } else {
       const fresh: Registration = {
         id: randomUUID(),
-        eventSlug: eventConfig.slug,
+        eventSlug: currentEditionKey(),
+        eventDate: eventConfig.schedule.date,
         eventName: eventConfig.name,
         ...details,
         amountPaise: amountInPaise,
@@ -129,7 +131,7 @@ export async function POST(req: Request) {
         amountPaise: amountInPaise,
         currency: eventConfig.currency,
         receipt: `bsl_${reg.id.replace(/-/g, "").slice(0, 32)}`,
-        notes: { registration_id: reg.id, event: eventConfig.slug },
+        notes: { registration_id: reg.id, event: currentEditionKey() },
       });
       orderId = order.id;
       logger.info("Razorpay order created", { registrationId: reg.id, orderId });

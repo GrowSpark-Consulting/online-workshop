@@ -32,7 +32,8 @@ export function buildSheetRecord(r: Registration) {
     businessName: r.businessName,
     industry: r.industry,
     city: r.city,
-    eventName: r.eventName,
+    // Include the workshop date so rows from different dates are easy to tell apart.
+    eventName: r.eventDate ? `${r.eventName} – ${r.eventDate}` : r.eventName,
     fee: String(r.amountPaise / 100),
     paymentStatus: crmConfig.paymentStatusLabels[r.status],
     razorpayOrderId: r.razorpayOrderId ?? "",
@@ -44,7 +45,7 @@ export function buildSheetRecord(r: Registration) {
     event: {
       name: r.eventName,
       organiser: eventConfig.organiser,
-      date: eventConfig.schedule.date,
+      date: r.eventDate ?? eventConfig.schedule.date,
       time: eventConfig.schedule.time,
       format: eventConfig.schedule.format,
       duration: eventConfig.schedule.duration,

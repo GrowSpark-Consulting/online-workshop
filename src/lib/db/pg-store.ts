@@ -77,13 +77,13 @@ export class PgStore implements RegistrationStore {
     return (r.rows[0]?.data as Registration) ?? null;
   }
 
-  async findByContact(eventSlug: string, email: string, phone: string) {
+  async findByContact(eventSlugs: string[], email: string, phone: string) {
     await this.init();
     const r = await this.pool.query(
       `SELECT data FROM registrations
-       WHERE event_slug = $1 AND (email = $2 OR phone = $3)
+       WHERE event_slug = ANY($1::text[]) AND (email = $2 OR phone = $3)
        ORDER BY (status = 'paid') DESC, created_at DESC LIMIT 1`,
-      [eventSlug, email, phone],
+      [eventSlugs, email, phone],
     );
     return (r.rows[0]?.data as Registration) ?? null;
   }

@@ -56,10 +56,10 @@ export class FileStore implements RegistrationStore {
     return structuredClone(d.registrations.find((r) => r.razorpayOrderId === orderId) ?? null);
   }
 
-  async findByContact(eventSlug: string, email: string, phone: string) {
+  async findByContact(eventSlugs: string[], email: string, phone: string) {
     const d = await this.load();
     const matches = d.registrations
-      .filter((r) => r.eventSlug === eventSlug && (r.email === email || r.phone === phone))
+      .filter((r) => eventSlugs.includes(r.eventSlug) && (r.email === email || r.phone === phone))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const best = matches.find((r) => r.status === "paid") ?? matches[0] ?? null;
     return structuredClone(best);

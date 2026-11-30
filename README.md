@@ -41,8 +41,12 @@ Everything event-specific lives in **`src/config/event.ts`**:
 | FAQs | `faqs` (same file) |
 | SEO / Open Graph | `seo.*` |
 
-**Reusing for a future workshop:** change `slug`, `name`, `priceInr`, content and brochure.
-Registrations and CRM records carry the event name, so data from different events stays separate.
+**Running the same workshop again (new date):** just change `schedule.date` (and time) and
+push. Each date is a separate *edition*: someone who paid for an earlier date can register
+and pay again for the new one, while paying twice for the *same* date is still blocked.
+The sheet's **Event** column shows the date, e.g. "The Business Scaling Lab – Friday, 4 December 2026".
+
+**A different workshop:** also change `slug`, `name`, `priceInr`, content and brochure.
 
 ### Brochure
 Copy the PDF to `public/brochure/business-scaling-lab-brochure.pdf` (or set `brochure.url`
@@ -137,8 +141,9 @@ Paid At (IST) · Lead Source · Last Updated (IST) · Confirmation Email Sent (I
 
 ### Payment confirmation email
 
-When a row becomes **Paid**, the same Apps Script emails the registrant from the Google
-account that owns the script (sender name "Grow Spark Consulting"). The email has the
+When a row becomes **Paid**, the same Apps Script emails the registrant from
+**workshop@growsparkconsulting.com** (`FROM_ADDRESS` in Code.gs), sender name "Grow Spark
+Consulting", via Gmail. The email has the
 workshop date, time, format and duration, the WhatsApp Community button, a note that
 joining details will follow, and the payment and registration IDs. All of these come from
 `src/config/event.ts`, so changing the schedule there updates the email too.
@@ -147,8 +152,14 @@ joining details will follow, and the payment and registration IDs. All of these 
   (checkout plus webhook) never send a second email.
 - **Retries:** if sending fails (for example the Gmail daily limit), the row is still saved,
   column Q stays empty, and the website retries automatically until the email goes out.
-- **Daily limit:** about 100 emails/day on a free Gmail account, about 1,500/day on Google
-  Workspace. Opening the Web app URL in a browser shows `emailQuotaLeftToday`.
+- **Sending account:** deploy the script while signed in to the Google Workspace account
+  (growspark.tech) that owns `workshop@growsparkconsulting.com` as a user or alias, and add
+  it under Gmail → Settings → Accounts → *Send mail as* if it isn't listed there. Then run
+  the `authorize` function once from the editor and check its log says `ready: true`.
+- **Daily limit:** about 1,500 emails/day on Google Workspace. Opening the Web app URL in a
+  browser shows `fromAddressReady` and `emailQuotaLeftToday`.
+- **Deliverability:** the domain needs an SPF record allowing Google:
+  TXT `@` → `v=spf1 include:_spf.google.com ~all` (plus DKIM turned on in Google Admin).
 - **To resend** to someone, clear their cell in column Q; the email goes out on the next
   sync of that registration.
 

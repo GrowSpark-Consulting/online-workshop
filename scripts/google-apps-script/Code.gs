@@ -9,18 +9,48 @@
  *
  * UPDATING AN EXISTING DEPLOYMENT: keep your current SECRET value, then use
  * Deploy → Manage deployments → ✏️ Edit → Version: "New version" → Deploy,
- * so the Web app URL stays the same. Approve the new "send email" permission.
+ * so the Web app URL stays the same. Then run "authorize" once (see below).
  *
  * Each registration has one row, keyed by Registration ID. The website calls
  * this again when the payment status changes, and the same row is updated
  * (never duplicated). When a row becomes "Paid", a confirmation email is sent
- * once from this Google account and the time is stamped in the
+ * once (from FROM_ADDRESS, via Gmail) and the time is stamped in the
  * "Confirmation Email Sent (IST)" column, so nobody is emailed twice.
  */
 
 const SECRET = 'PASTE-THE-SAME-SECRET-AS-GSHEET_WEBHOOK_SECRET';
 const SHEET_NAME = 'Workshop';
 const SENDER_NAME = 'Grow Spark Consulting';
+
+/**
+ * Address the confirmation email is sent from. It must be the main address of
+ * the Google account that deploys this script, or one of its verified
+ * "Send mail as" aliases (Gmail → Settings → Accounts → Send mail as).
+ * If it isn't available, sending fails (and is retried) rather than silently
+ * using a different address. Set to '' to send from the account's own address.
+ */
+const FROM_ADDRESS = 'workshop@growsparkconsulting.com';
+
+/**
+ * Run this ONCE from the Apps Script editor (select "authorize" → ▶ Run) to
+ * approve the permissions, then check the log to confirm the From address.
+ */
+function authorize() {
+  const me = Session.getEffectiveUser().getEmail();
+  const aliases = GmailApp.getAliases();
+  getSheet_();
+  Logger.log('Running as: ' + me);
+  Logger.log('Aliases on this account: ' + (aliases.join(', ') || '(none)'));
+  Logger.log('FROM_ADDRESS ' + FROM_ADDRESS + ' ready: ' + fromAddressReady_());
+  Logger.log('Emails left today: ' + MailApp.getRemainingDailyQuota());
+}
+
+function fromAddressReady_() {
+  if (!FROM_ADDRESS) return true;
+  const want = FROM_ADDRESS.toLowerCase();
+  if (Session.getEffectiveUser().getEmail().toLowerCase() === want) return true;
+  return GmailApp.getAliases().some(function (a) { return a.toLowerCase() === want; });
+}
 
 const HEADERS = [
   'Registration ID', 'Registered At (IST)', 'Full Name', 'Phone', 'Email',
@@ -98,7 +128,13 @@ function doPost(e) {
 
 /** Visiting the URL in a browser shows that the script is deployed. */
 function doGet() {
-  return json_({ ok: true, service: 'business-scaling-lab-sheet', emailQuotaLeftToday: MailApp.getRemainingDailyQuota() });
+  return json_({
+    ok: true,
+    service: 'business-scaling-lab-sheet',
+    fromAddress: FROM_ADDRESS,
+    fromAddressReady: fromAddressReady_(),
+    emailQuotaLeftToday: MailApp.getRemainingDailyQuota(),
+  });
 }
 
 function sendConfirmation_(rec) {
@@ -176,13 +212,15 @@ function sendConfirmation_(rec) {
     ev.organiser || SENDER_NAME,
   ].join('\n');
 
-  MailApp.sendEmail({
-    to: rec.email,
-    subject: subject,
-    body: plain,
-    htmlBody: htmlBody,
-    name: ev.organiser || SENDER_NAME,
-  });
+  if (!fromAddressReady_()) {
+    throw new Error('From address ' + FROM_ADDRESS + ' is not this account or one of its "Send mail as" aliases');
+  }
+  const options = { htmlBody: htmlBody, name: ev.organiser || SENDER_NAME };
+  if (FROM_ADDRESS) {
+    options.from = FROM_ADDRESS;
+    options.replyTo = FROM_ADDRESS;
+  }
+  GmailApp.sendEmail(rec.email, subject, plain, options);
 }
 
 function getSheet_() {
