@@ -25,6 +25,11 @@ export const env = {
     url: read("GSHEET_WEBHOOK_URL"),
     secret: read("GSHEET_WEBHOOK_SECRET"),
   },
+  email: {
+    apiKey: read("RESEND_API_KEY"),
+    from: read("EMAIL_FROM") ?? "Grow Spark Consulting <workshop@growsparkconsulting.com>",
+    replyTo: read("EMAIL_REPLY_TO"),
+  },
   databaseUrl: read("DATABASE_URL"),
   dataDir: read("DATA_DIR") ?? "./data",
   cronSecret: read("CRON_SECRET"),
@@ -34,3 +39,4 @@ export const isRazorpayConfigured = () => Boolean(env.razorpay.keyId && env.razo
 export const isZohoConfigured = () =>
   Boolean(env.zoho.clientId && env.zoho.clientSecret && env.zoho.refreshToken);
 export const isGsheetConfigured = () => Boolean(env.gsheet.url && env.gsheet.secret);
+export const isEmailConfigured = () => Boolean(env.email.apiKey);

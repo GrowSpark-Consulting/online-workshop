@@ -141,27 +141,25 @@ Paid At (IST) · Lead Source · Last Updated (IST) · Confirmation Email Sent (I
 
 ### Payment confirmation email
 
-When a row becomes **Paid**, the same Apps Script emails the registrant from
-**workshop@growsparkconsulting.com** (`FROM_ADDRESS` in Code.gs), sender name "Grow Spark
-Consulting", via Gmail. The email has the
-workshop date, time, format and duration, the WhatsApp Community button, a note that
-joining details will follow, and the payment and registration IDs. All of these come from
-`src/config/event.ts`, so changing the schedule there updates the email too.
+When a payment is confirmed, the **website** emails the registrant through **Resend** from
+`Grow Spark Consulting <workshop@growsparkconsulting.com>`. The email has the workshop date,
+time, format and duration, the WhatsApp Community button, a note that joining details will
+follow, and the payment and registration IDs (template: `src/lib/email-template.ts`; all
+values come from `src/config/event.ts`).
 
-- **Sent once:** the time is stamped in column Q (*Confirmation Email Sent*). Repeat syncs
-  (checkout plus webhook) never send a second email.
-- **Retries:** if sending fails (for example the Gmail daily limit), the row is still saved,
-  column Q stays empty, and the website retries automatically until the email goes out.
-- **Sending account:** deploy the script while signed in to the Google Workspace account
-  (growspark.tech) that owns `workshop@growsparkconsulting.com` as a user or alias, and add
-  it under Gmail → Settings → Accounts → *Send mail as* if it isn't listed there. Then run
-  the `authorize` function once from the editor and check its log says `ready: true`.
-- **Daily limit:** about 1,500 emails/day on Google Workspace. Opening the Web app URL in a
-  browser shows `fromAddressReady` and `emailQuotaLeftToday`.
-- **Deliverability:** the domain needs an SPF record allowing Google:
-  TXT `@` → `v=spf1 include:_spf.google.com ~all` (plus DKIM turned on in Google Admin).
-- **To resend** to someone, clear their cell in column Q; the email goes out on the next
-  sync of that registration.
+Setup:
+1. In Resend → **Domains**, make sure `growsparkconsulting.com` shows **Verified**.
+2. Resend → **API Keys** → create a key with *Sending access* for that domain.
+3. Vercel → Environment Variables: `RESEND_API_KEY` = the key. Optional: `EMAIL_FROM`
+   (default `Grow Spark Consulting <workshop@growsparkconsulting.com>`) and
+   `EMAIL_REPLY_TO` (an inbox you read, if replies to `workshop@` don't reach you). Redeploy.
+
+- **Sent once:** the website records when it was sent and also uses Resend's idempotency
+  key, so the checkout callback and the Razorpay webhook never cause a second email.
+  Column Q of the sheet shows the time.
+- **Retries:** if Resend is unreachable, the sheet/CRM still update and the email is retried
+  automatically (2 min, 4 min, 8 min … and on the daily cron / next registration).
+- **Limits:** Resend's free plan allows 100 emails/day and 3,000/month.
 
 Notes:
 - Requests without the correct secret are rejected, so the public URL can't be used to add junk rows.
@@ -178,26 +176,21 @@ Notes:
 Leave the `ZOHO_*` variables empty to use only the Google Sheet. If they are set, each
 registration is sent to **both** the sheet and Zoho.
 
+**No custom fields needed.** Leads use only standard fields: First/Last Name, Email, Phone,
+Company (business name), City, Lead Source (*Internal Seminar*, set in `src/config/crm.ts`),
+and **Description**, which holds a readable summary – workshop and date, fee, payment status,
+paid time, Razorpay payment/order IDs, industry, registration time and ID.
 
-1. Create a **Self Client** (or server-based app) at https://api-console.zoho.in
-   (use your data centre: `.in`, `.com`, `.eu`, …).
-2. Generate a grant code with scope `ZohoCRM.modules.ALL`, exchange it for a **refresh token**,
-   and set `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`,
-   `ZOHO_ACCOUNTS_URL`, `ZOHO_API_DOMAIN`.
-3. In Zoho CRM → **Setup → Modules → Leads → Fields**, create these custom fields
-   (API names must match `src/config/crm.ts`, or edit the mapping there):
+1. https://api-console.zoho.in → **Add Client → Self Client** (you get a Client ID and Secret).
+2. **Self Client → Generate Code**: scope `ZohoCRM.modules.leads.ALL`, duration 10 minutes,
+   any description → **Create** → copy the code.
+3. Within 10 minutes, on your computer run `.\scripts\zoho-refresh-token.ps1` in PowerShell and
+   paste the Client ID, Secret and code. It prints the refresh token (nothing is saved).
+4. Vercel → Environment Variables: `ZOHO_CLIENT_ID`, `ZOHO_CLIENT_SECRET`, `ZOHO_REFRESH_TOKEN`,
+   `ZOHO_ACCOUNTS_URL=https://accounts.zoho.in`, `ZOHO_API_DOMAIN=https://www.zohoapis.in`. Redeploy.
 
-   | Field label | API name | Type |
-   | --- | --- | --- |
-   | Event Name | `Event_Name` | Single line |
-   | Registration Fee | `Registration_Fee` | Currency |
-   | Payment Status | `Payment_Status` | Single line (or picklist: Pending, Processing, Paid, Failed, Incomplete) |
-   | Razorpay Order ID | `Razorpay_Order_ID` | Single line |
-   | Razorpay Payment ID | `Razorpay_Payment_ID` | Single line |
-   | Registration Date | `Registration_Date` | Date/Time |
-   | Industry Segment | `Industry_Segment` | Single line |
-
-4. Add **"Business Scaling Lab Landing Page"** as a value in the standard **Lead Source** picklist.
+Note: each update rewrites the lead's Description (e.g. Pending → Paid). Keep your team's
+notes in Zoho **Notes**, not in Description.
 
 How the sync works:
 - Uses Zoho's **upsert** with duplicate check on **Email, then Phone** — the same person is

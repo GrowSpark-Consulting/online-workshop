@@ -2,7 +2,8 @@ import "server-only";
 import { crmConfig, type CrmFieldKey } from "@/config/crm";
 import { eventConfig } from "@/config/event";
 import { getStore, type Registration } from "@/lib/db";
-import { isGsheetConfigured, isZohoConfigured } from "@/lib/env";
+import { sendConfirmationEmail } from "@/lib/email";
+import { isEmailConfigured, isGsheetConfigured, isZohoConfigured } from "@/lib/env";
 import { upsertSheetRow } from "@/lib/gsheet";
 import { logger, maskEmail } from "@/lib/logger";
 import { upsertRecord, ZohoError } from "@/lib/zoho";
@@ -17,6 +18,37 @@ function splitName(full: string) {
   const parts = full.trim().split(/\s+/);
   if (parts.length === 1) return { first: "", last: parts[0] };
   return { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] };
+}
+
+/** "30 Nov 2026, 7:25 PM IST" */
+function istText(iso: string) {
+  return new Date(iso).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }) + " IST";
+}
+
+/** Human-readable summary for Zoho's standard Description field. */
+export function crmDescription(r: Registration) {
+  return [
+    `Workshop: ${r.eventName}${r.eventDate ? ` – ${r.eventDate}` : ""}`,
+    `Registration fee: ₹${r.amountPaise / 100}`,
+    `Payment status: ${crmConfig.paymentStatusLabels[r.status]}`,
+    r.paidAt ? `Paid at: ${istText(r.paidAt)}` : null,
+    r.razorpayPaymentId ? `Razorpay payment ID: ${r.razorpayPaymentId}` : null,
+    r.razorpayOrderId ? `Razorpay order ID: ${r.razorpayOrderId}` : null,
+    `Industry: ${r.industry}`,
+    `Registered at: ${istText(r.createdAt)}`,
+    `Registration ID: ${r.id}`,
+    `Source: ${crmConfig.leadSourceValue}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function buildCrmRecord(r: Registration): Record<string, unknown> {
@@ -36,7 +68,8 @@ export function buildCrmRecord(r: Registration): Record<string, unknown> {
     razorpayPaymentId: r.razorpayPaymentId ?? undefined,
     registrationDate: toZohoDateTime(r.createdAt),
     paidDate: r.paidAt ? toZohoDateTime(r.paidAt) : undefined,
-    leadSource: crmConfig.leadSourceValue,
+    leadSource: crmConfig.zohoLeadSourceValue,
+    description: crmDescription(r),
   };
   const record: Record<string, unknown> = {};
   if (r.crmRecordId) record.id = r.crmRecordId;
@@ -68,7 +101,10 @@ async function doSync(id: string, depth = 0): Promise<void> {
 
   const useSheet = isGsheetConfigured();
   const useZoho = isZohoConfigured();
-  if (!useSheet && !useZoho) {
+  const needsEmail = reg.status === "paid" && !reg.confirmationEmailSentAt;
+  const useEmail = needsEmail && isEmailConfigured();
+  if (needsEmail && !useEmail) logger.warn("RESEND_API_KEY not set – confirmation email not sent", { registrationId: id });
+  if (!useSheet && !useZoho && !useEmail) {
     logger.warn("No CRM destination configured (Google Sheet / Zoho) – registration kept in queue", { registrationId: id });
     await store.update(id, (cur) => ({
       ...cur,
@@ -79,14 +115,33 @@ async function doSync(id: string, depth = 0): Promise<void> {
   }
 
   const version = reg.version;
+  let current: Registration = reg;
   try {
-    // Google Sheet and Zoho upserts are both idempotent, so retrying both after
-    // a partial failure never creates duplicates.
-    if (useSheet) {
-      const sheet = await upsertSheetRow(reg);
-      logger.info("Google Sheet sync ok", { registrationId: id, action: sheet.action, row: sheet.row, status: reg.status, email: sheet.email });
+    // 1. Confirmation email (once). A failure doesn't stop the sheet/CRM sync;
+    //    it is re-thrown afterwards so the queue retries the email.
+    let emailError: unknown = null;
+    if (useEmail) {
+      try {
+        const sent = await sendConfirmationEmail(current);
+        const sentAt = new Date().toISOString();
+        // Not a registration change: no version bump, so it doesn't trigger another sync loop.
+        current =
+          (await store.update(id, (cur) => ({ ...cur, confirmationEmailSentAt: sentAt, confirmationEmailId: sent.id }))) ??
+          current;
+        logger.info("Confirmation email sent", { registrationId: id, emailId: sent.id, to: maskEmail(reg.email) });
+      } catch (err) {
+        emailError = err;
+      }
     }
-    const zoho = useZoho ? await upsertRecord(buildCrmRecord(reg)) : null;
+
+    // 2. Google Sheet and Zoho upserts are both idempotent, so retrying both after
+    //    a partial failure never creates duplicates.
+    if (useSheet) {
+      const sheet = await upsertSheetRow(current);
+      logger.info("Google Sheet sync ok", { registrationId: id, action: sheet.action, row: sheet.row, status: reg.status });
+    }
+    const zoho = useZoho ? await upsertRecord(buildCrmRecord(current)) : null;
+    if (emailError) throw emailError;
     const after = await store.update(id, (cur) => ({
       ...cur,
       crmRecordId: zoho?.id ?? cur.crmRecordId,

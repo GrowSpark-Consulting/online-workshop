@@ -31,6 +31,9 @@ export type Registration = {
   paymentFailureReason: string | null;
   checkoutAttempts: number;
   paidAt: string | null;
+  /** When the payment confirmation email was sent (once) and the Resend message id. */
+  confirmationEmailSentAt?: string | null;
+  confirmationEmailId?: string | null;
 
   /**
    * CRM outbox state. Every change to the registration bumps `version` and sets

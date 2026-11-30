@@ -1,6 +1,5 @@
 import "server-only";
 import { crmConfig } from "@/config/crm";
-import { eventConfig, priceLabel } from "@/config/event";
 import type { Registration } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -41,18 +40,8 @@ export function buildSheetRecord(r: Registration) {
     paidAt: ist(r.paidAt),
     leadSource: crmConfig.leadSourceValue,
     updatedAt: ist(r.updatedAt),
-    // Not stored in sheet columns: used by the Apps Script for the confirmation email.
-    event: {
-      name: r.eventName,
-      organiser: eventConfig.organiser,
-      date: r.eventDate ?? eventConfig.schedule.date,
-      time: eventConfig.schedule.time,
-      format: eventConfig.schedule.format,
-      duration: eventConfig.schedule.duration,
-      priceLabel,
-      whatsappUrl: eventConfig.whatsappCommunityUrl,
-      siteUrl: env.siteUrl,
-    },
+    // Column Q – the website sends the email (Resend) and reports when.
+    confirmationEmailSentAt: ist(r.confirmationEmailSentAt ?? null),
   };
 }
 
@@ -74,14 +63,7 @@ export async function upsertSheetRow(r: Registration) {
     signal: AbortSignal.timeout(25_000),
   });
   const text = await res.text();
-  let json: {
-    ok?: boolean;
-    error?: string;
-    action?: string;
-    row?: number;
-    email?: "sent" | "already_sent" | "failed" | "not_applicable";
-    emailError?: string;
-  } = {};
+  let json: { ok?: boolean; error?: string; action?: string; row?: number } = {};
   try {
     json = JSON.parse(text);
   } catch {
@@ -90,10 +72,5 @@ export async function upsertSheetRow(r: Registration) {
   if (!res.ok || !json.ok) {
     throw new SheetSyncError(`Google Sheet sync failed: ${json.error ?? `HTTP ${res.status}`}`, json);
   }
-  // The row is saved, but the confirmation email could not be sent (e.g. Gmail daily
-  // quota). Fail this sync so the queue retries; the script never emails twice.
-  if (json.email === "failed") {
-    throw new SheetSyncError(`Confirmation email failed: ${json.emailError ?? "unknown error"}`, json);
-  }
-  return { action: json.action ?? "upsert", row: json.row, email: json.email };
+  return { action: json.action ?? "upsert", row: json.row };
 }
