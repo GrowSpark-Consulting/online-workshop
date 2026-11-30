@@ -39,10 +39,10 @@ export const eventConfig = {
    * anything that is null. Example: date: "Saturday, 14 March 2027".
    */
   schedule: {
-    date: null as string | null, // e.g. "Saturday, 13 December 2026"
-    time: null as string | null, // e.g. "10:00 AM – 1:00 PM IST"
-    format: null as string | null, // e.g. "Live online (Zoom)"
-    duration: null as string | null, // e.g. "3 hours"
+    date: "Friday, 4 December 2026" as string | null,
+    time: "7:00 PM – 9:00 PM IST" as string | null,
+    format: "Online – Video Conferencing Platform" as string | null,
+    duration: "2 hours" as string | null,
   },
 
   /** Brochure PDF. Put the file in /public/brochure/ or use an absolute URL. */
@@ -82,7 +82,7 @@ export const eventConfig = {
    * registration-confirmed page. Leave null to hide the button.
    * e.g. "https://chat.whatsapp.com/XXXXXXXXXXXXXXXXXXXXXX"
    */
-  whatsappCommunityUrl: null as string | null,
+  whatsappCommunityUrl: "https://chat.whatsapp.com/FrGMkUGMu6H54zDZs3quMo" as string | null,
 
   seo: {
     title: "The Business Scaling Lab – Practical Business Scaling Workshop | Grow Spark Consulting",
