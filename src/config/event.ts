@@ -54,7 +54,7 @@ export const eventConfig = {
   /** Brand assets. Set logoSrc to an image in /public to replace the built-in wordmark. */
   brand: {
     /** White "GSC" wordmark – designed for dark backgrounds. 600×198 px. */
-    logoSrc: "/images/Grow Spark-logo.png" as string | null,
+    logoSrc: "/images/growspark-logo.png" as string | null,
     logoWidth: 600,
     logoHeight: 198,
     logoAlt: "Grow Spark Consulting",
@@ -73,7 +73,7 @@ export const eventConfig = {
 
   /** Contact details – placeholders until Grow Spark provides real ones. */
   contact: {
-    email: null as string | null, // e.g. "hello@Grow Spark.in"
+    email: null as string | null, // e.g. "hello@yourdomain.in"
     phone: null as string | null, // e.g. "+91 9XXXXXXXXX"
   },
 
