@@ -12,8 +12,11 @@ export class PgStore implements RegistrationStore {
   private ready: Promise<void> | null = null;
 
   constructor(connectionString: string) {
-    // TLS is controlled by the connection string, e.g. "...?sslmode=require"
-    this.pool = new Pool({ connectionString, max: 5 });
+    // TLS is controlled by the connection string. Providers such as Neon give
+    // "sslmode=require", which pg already treats as full certificate verification;
+    // spell that out as "verify-full" so the behaviour stays the same in pg v9.
+    const conn = connectionString.replace(/sslmode=(require|prefer|verify-ca)\b/, "sslmode=verify-full");
+    this.pool = new Pool({ connectionString: conn, max: 5 });
   }
 
   private init() {
