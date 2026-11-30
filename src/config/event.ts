@@ -28,7 +28,7 @@ export const eventConfig = {
   slug: "business-scaling-lab",
   name: "The Business Scaling Lab",
   tagline: "A Practical Workshop to Scale Revenue, Profit & Business Operations",
-  organiser: "GrowSpark Consulting",
+  organiser: "Grow Spark Consulting",
 
   /** Registration fee in INR (rupees). Server converts to paise (199 → 19900). */
   priceInr: 199,
@@ -54,40 +54,40 @@ export const eventConfig = {
   /** Brand assets. Set logoSrc to an image in /public to replace the built-in wordmark. */
   brand: {
     /** White "GSC" wordmark – designed for dark backgrounds. 600×198 px. */
-    logoSrc: "/images/growspark-logo.png" as string | null,
+    logoSrc: "/images/Grow Spark-logo.png" as string | null,
     logoWidth: 600,
     logoHeight: 198,
-    logoAlt: "GrowSpark Consulting",
+    logoAlt: "Grow Spark Consulting",
   },
 
   /**
    * Hero portrait. name/role are shown as a caption only when filled in,
-   * e.g. name: "Full Name", role: "Founder, GrowSpark Consulting".
+   * e.g. name: "Full Name", role: "Founder, Grow Spark Consulting".
    */
   host: {
     photo: "/images/hero-portrait.webp",
-    photoAlt: "GrowSpark Consulting workshop facilitator",
+    photoAlt: "Grow Spark Consulting workshop facilitator",
     name: null as string | null,
     role: null as string | null,
   },
 
-  /** Contact details – placeholders until GrowSpark provides real ones. */
+  /** Contact details – placeholders until Grow Spark provides real ones. */
   contact: {
-    email: null as string | null, // e.g. "hello@growspark.in"
+    email: null as string | null, // e.g. "hello@Grow Spark.in"
     phone: null as string | null, // e.g. "+91 9XXXXXXXXX"
   },
 
   seo: {
-    title: "The Business Scaling Lab – Practical Business Scaling Workshop | GrowSpark Consulting",
+    title: "The Business Scaling Lab – Practical Business Scaling Workshop | Grow Spark Consulting",
     description:
       "An interactive workshop for business owners in Tamil Nadu to identify growth bottlenecks, improve profit, build teams and systems, and create a 90-day scaling blueprint. Register for ₹199.",
-    ogImageAlt: "The Business Scaling Lab by GrowSpark Consulting – Register for ₹199",
+    ogImageAlt: "The Business Scaling Lab by Grow Spark Consulting – Register for ₹199",
     keywords: [
       "business scaling workshop",
       "business growth workshop Tamil Nadu",
       "SME workshop Chennai",
       "business systems SOP",
-      "GrowSpark Consulting",
+      "Grow Spark Consulting",
     ],
   },
 
@@ -110,7 +110,7 @@ export const eventConfig = {
 
   /**
    * TESTIMONIALS — replace the placeholder entries below with genuine
-   * testimonials provided by GrowSpark Consulting (with the client's consent).
+   * testimonials provided by Grow Spark Consulting (with the client's consent).
    * Remove `placeholder: true` from real entries. If every entry is a
    * placeholder, the section is hidden automatically in production builds.
    */
@@ -122,7 +122,7 @@ export const eventConfig = {
       industry: "Industry",
       photo: null,
       quote:
-        "Placeholder — replace with a genuine testimonial from a GrowSpark Consulting client. Do not publish invented feedback.",
+        "Placeholder — replace with a genuine testimonial from a Grow Spark Consulting client. Do not publish invented feedback.",
     },
     {
       placeholder: true,
@@ -131,7 +131,7 @@ export const eventConfig = {
       industry: "Industry",
       photo: null,
       quote:
-        "Placeholder — replace with a genuine testimonial from a GrowSpark Consulting client. Do not publish invented feedback.",
+        "Placeholder — replace with a genuine testimonial from a Grow Spark Consulting client. Do not publish invented feedback.",
     },
     {
       placeholder: true,
@@ -140,11 +140,11 @@ export const eventConfig = {
       industry: "Industry",
       photo: null,
       quote:
-        "Placeholder — replace with a genuine testimonial from a GrowSpark Consulting client. Do not publish invented feedback.",
+        "Placeholder — replace with a genuine testimonial from a Grow Spark Consulting client. Do not publish invented feedback.",
     },
   ] satisfies Testimonial[] as Testimonial[],
 
-  /** Legal pages. Replace `body` text with GrowSpark's approved policies. */
+  /** Legal pages. Replace `body` text with Grow Spark's approved policies. */
   legal: {
     "privacy-policy": {
       title: "Privacy Policy",
@@ -198,7 +198,7 @@ export const faqs: Faq[] = [
   },
   {
     q: "How do I receive my registration confirmation?",
-    a: "As soon as your payment is verified, you will see a confirmation screen on this website. The GrowSpark Consulting team will contact you using the email address and phone number you provide with the workshop details.",
+    a: "As soon as your payment is verified, you will see a confirmation screen on this website. The Grow Spark Consulting team will contact you using the email address and phone number you provide with the workshop details.",
   },
   {
     q: "Will I receive a brochure?",

@@ -2,7 +2,8 @@ import "server-only";
 import { crmConfig, type CrmFieldKey } from "@/config/crm";
 import { eventConfig } from "@/config/event";
 import { getStore, type Registration } from "@/lib/db";
-import { isZohoConfigured } from "@/lib/env";
+import { isGsheetConfigured, isZohoConfigured } from "@/lib/env";
+import { upsertSheetRow } from "@/lib/gsheet";
 import { logger, maskEmail } from "@/lib/logger";
 import { upsertRecord, ZohoError } from "@/lib/zoho";
 
@@ -51,7 +52,7 @@ function backoffMs(attempt: number) {
 
 const inflight = new Map<string, Promise<void>>();
 
-/** Syncs one registration to Zoho CRM. Safe to call concurrently and repeatedly. */
+/** Syncs one registration to the Google Sheet and/or Zoho CRM. Safe to call concurrently and repeatedly. */
 export function syncRegistrationToCrm(id: string): Promise<void> {
   const existing = inflight.get(id);
   if (existing) return existing.then(() => syncRegistrationToCrm(id));
@@ -65,27 +66,35 @@ async function doSync(id: string, depth = 0): Promise<void> {
   const reg = await store.get(id);
   if (!reg || reg.crmSyncStatus !== "pending") return;
 
-  if (!isZohoConfigured()) {
-    logger.warn("Zoho CRM not configured – registration kept in CRM queue", { registrationId: id });
+  const useSheet = isGsheetConfigured();
+  const useZoho = isZohoConfigured();
+  if (!useSheet && !useZoho) {
+    logger.warn("No CRM destination configured (Google Sheet / Zoho) – registration kept in queue", { registrationId: id });
     await store.update(id, (cur) => ({
       ...cur,
       crmNextAttemptAt: new Date(Date.now() + 30 * 60_000).toISOString(),
-      crmLastError: "Zoho CRM not configured",
+      crmLastError: "No CRM destination configured",
     }));
     return;
   }
 
   const version = reg.version;
   try {
-    const result = await upsertRecord(buildCrmRecord(reg));
+    // Google Sheet and Zoho upserts are both idempotent, so retrying both after
+    // a partial failure never creates duplicates.
+    if (useSheet) {
+      const sheet = await upsertSheetRow(reg);
+      logger.info("Google Sheet sync ok", { registrationId: id, action: sheet.action, row: sheet.row, status: reg.status });
+    }
+    const zoho = useZoho ? await upsertRecord(buildCrmRecord(reg)) : null;
     const after = await store.update(id, (cur) => ({
       ...cur,
-      crmRecordId: result.id,
+      crmRecordId: zoho?.id ?? cur.crmRecordId,
       ...(cur.version === version
         ? { crmSyncStatus: "synced" as const, crmSyncedVersion: version, crmSyncAttempts: 0, crmNextAttemptAt: null, crmLastError: null }
         : {}),
     }));
-    logger.info("CRM sync ok", { registrationId: id, crmId: result.id, action: result.action, status: reg.status });
+    if (zoho) logger.info("Zoho CRM sync ok", { registrationId: id, crmId: zoho.id, action: zoho.action, status: reg.status });
     // The registration changed while we were syncing (e.g. payment confirmed) – sync again.
     if (after && after.crmSyncStatus === "pending" && depth < 3) await doSync(id, depth + 1);
   } catch (err) {

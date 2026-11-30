@@ -21,6 +21,10 @@ export const env = {
     apiDomain: read("ZOHO_API_DOMAIN") ?? "https://www.zohoapis.in",
     apiVersion: read("ZOHO_API_VERSION") ?? "v7",
   },
+  gsheet: {
+    url: read("GSHEET_WEBHOOK_URL"),
+    secret: read("GSHEET_WEBHOOK_SECRET"),
+  },
   databaseUrl: read("DATABASE_URL"),
   dataDir: read("DATA_DIR") ?? "./data",
   cronSecret: read("CRON_SECRET"),
@@ -29,3 +33,4 @@ export const env = {
 export const isRazorpayConfigured = () => Boolean(env.razorpay.keyId && env.razorpay.keySecret);
 export const isZohoConfigured = () =>
   Boolean(env.zoho.clientId && env.zoho.clientSecret && env.zoho.refreshToken);
+export const isGsheetConfigured = () => Boolean(env.gsheet.url && env.gsheet.secret);

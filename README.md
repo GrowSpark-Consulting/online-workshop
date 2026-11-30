@@ -1,9 +1,10 @@
 # The Business Scaling Lab — Registration Landing Page
 
 Conversion-focused landing page for **GrowSpark Consulting's** paid workshop (₹199), with
-Razorpay payments, server-side payment verification, and Zoho CRM sync.
+Razorpay payments, server-side payment verification, and registrations logged to Google Sheets
+(optionally also Zoho CRM).
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS · Zod · Razorpay Checkout · Zoho CRM API v7 · PostgreSQL or JSON-file storage
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS · Zod · Razorpay Checkout · Google Sheets (Apps Script) · optional Zoho CRM API v7 · PostgreSQL or JSON-file storage
 
 ---
 
@@ -105,7 +106,7 @@ Safety properties:
    `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (use `rzp_test_…` keys first).
 2. Dashboard → **Webhooks → Add**:
    - URL: `https://<your-domain>/api/webhooks/razorpay`
-   - Secret: any strong random string → `RAZORPAY_WEBHOOK_SECRET`
+   <!-- - Secret: any strong random string → `RAZORPAY_WEBHOOK_SECRET`  XZ!y_L86aTJLF6R -->
    - Events: `payment.captured`, `payment.authorized`, `payment.failed`, `order.paid`
 3. Recommended: enable **automatic capture** (Payment Capture settings). If disabled, the app
    captures authorised payments itself.
@@ -113,7 +114,42 @@ Safety properties:
 
 ---
 
-## Zoho CRM setup
+## Google Sheet setup (registrations log)
+
+Every registration is written to the **Workshop** tab of the "Lead from Ads" spreadsheet,
+one row per registration. The row is updated in place when the payment status changes
+(Pending → Paid / Failed / Incomplete). No Google API keys are needed: a small Apps Script
+attached to the sheet receives the data.
+
+1. Open the spreadsheet → **Extensions → Apps Script**.
+2. Replace the editor contents with [`scripts/google-apps-script/Code.gs`](scripts/google-apps-script/Code.gs).
+3. Change `SECRET` at the top to a long random string (40+ random letters and numbers). **Save**.
+4. **Deploy → New deployment** → type **Web app** →
+   *Execute as:* **Me**, *Who has access:* **Anyone** → **Deploy** → authorise with your Google account.
+5. Copy the **Web app URL** (ends in `/exec`) and set on the website:
+   - `GSHEET_WEBHOOK_URL` = that URL
+   - `GSHEET_WEBHOOK_SECRET` = the same secret as in step 3
+6. Check: open the Web app URL in a browser. It should show `{"ok":true,...}`.
+
+Columns: Registration ID · Registered At (IST) · Full Name · Phone · Email · Business Name ·
+Industry · City · Event · Fee (₹) · Payment Status · Razorpay Order ID · Razorpay Payment ID ·
+Paid At (IST) · Lead Source · Last Updated (IST).
+
+Notes:
+- Requests without the correct secret are rejected, so the public URL can't be used to add junk rows.
+- Values are stored as plain text: phone numbers keep their +91, and text that looks like a formula is never run.
+- **If you edit Code.gs later**, use *Deploy → Manage deployments → Edit → Version: New version* so the URL stays the same.
+- If Google is temporarily unreachable, the registration stays in the website database and is
+  retried automatically (see "CRM retry cron" below), so nothing is lost.
+- Don't rename the **Workshop** tab or reorder its columns (or update `SHEET_NAME` / `HEADERS` in Code.gs to match).
+
+---
+
+## Zoho CRM setup (optional)
+
+Leave the `ZOHO_*` variables empty to use only the Google Sheet. If they are set, each
+registration is sent to **both** the sheet and Zoho.
+
 
 1. Create a **Self Client** (or server-based app) at https://api-console.zoho.in
    (use your data centre: `.in`, `.com`, `.eu`, …).
@@ -175,9 +211,10 @@ Razorpay order id / payment id, failure reason, timestamps, and CRM sync state.
 - [ ] `NEXT_PUBLIC_SITE_URL` set to the live domain (used for SEO/Open Graph)
 - [ ] `DATABASE_URL` set (if not on a single persistent server)
 - [ ] Razorpay live keys + webhook configured
-- [ ] Zoho credentials + custom fields + Lead Source value created
+- [ ] Apps Script deployed; `GSHEET_WEBHOOK_URL` + `GSHEET_WEBHOOK_SECRET` set
+- [ ] (Optional) Zoho credentials + custom fields + Lead Source value created
 - [ ] `CRON_SECRET` set and cron scheduled
-- [ ] One end-to-end test payment in Razorpay test mode, confirmed in Zoho CRM
+- [ ] One end-to-end test payment in Razorpay test mode; the row shows **Paid** in the Workshop sheet
 
 ---
 
