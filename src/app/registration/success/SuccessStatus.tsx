@@ -18,6 +18,7 @@ type ApiResponse = { ok: boolean; status?: string; firstName?: string };
 export function SuccessStatus() {
   const params = useSearchParams();
   const rid = params.get("rid");
+  const already = params.get("already") === "1";
   const [status, setStatus] = useState<Status>(rid ? "loading" : "notfound");
   const [firstName, setFirstName] = useState<string | null>(null);
 
@@ -54,7 +55,9 @@ export function SuccessStatus() {
     };
   }, [rid]);
 
-  if (status === "paid") return <Confirmed firstName={firstName} />;
+  // "already" = the form matched an existing paid registration, so no payment was taken.
+  // Don't show that registration's name to whoever typed the matching email/phone.
+  if (status === "paid") return <Confirmed firstName={already ? null : firstName} already={already} />;
 
   const card = "w-full max-w-xl rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center backdrop-blur sm:p-12";
 
@@ -96,18 +99,33 @@ export function SuccessStatus() {
   );
 }
 
-function Confirmed({ firstName }: { firstName: string | null }) {
+function Confirmed({ firstName, already }: { firstName: string | null; already: boolean }) {
   return (
     <div className="w-full max-w-2xl rounded-3xl border border-brand-400/25 bg-white/[0.04] px-5 py-8 text-center shadow-2xl backdrop-blur sm:p-12" role="status">
       <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-brand-500/15 ring-8 ring-brand-500/10">
         <CheckCircle2 className="h-11 w-11 text-brand-400" aria-hidden />
       </div>
-      <h1 className="mt-8 text-3xl font-extrabold text-white sm:text-4xl">Your Registration Is Confirmed!</h1>
-      <p className="mt-4 text-lg leading-relaxed text-slate-300">
-        Thank you{firstName ? `, ${firstName}` : ""}! Your registration for{" "}
-        <strong className="text-white">{eventConfig.name}</strong> has been successfully completed and your payment of{" "}
-        {priceLabel} has been received.
-      </p>
+      {already ? (
+        <>
+          <h1 className="mt-8 text-3xl font-extrabold text-white sm:text-4xl">You&apos;re Already Registered!</h1>
+          <p className="mt-4 text-lg leading-relaxed text-slate-300">
+            We found an existing paid registration for <strong className="text-white">{eventConfig.name}</strong> with
+            this email address or phone number, so <strong className="text-white">you don&apos;t need to pay again</strong>.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            Registering someone else? Go back and use their own email address and phone number.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="mt-8 text-3xl font-extrabold text-white sm:text-4xl">Your Registration Is Confirmed!</h1>
+          <p className="mt-4 text-lg leading-relaxed text-slate-300">
+            Thank you{firstName ? `, ${firstName}` : ""}! Your registration for{" "}
+            <strong className="text-white">{eventConfig.name}</strong> has been successfully completed and your payment
+            of {priceLabel} has been received.
+          </p>
+        </>
+      )}
 
       <ScheduleChips align="center" className="mt-8" />
 
