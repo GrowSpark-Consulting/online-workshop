@@ -10,7 +10,7 @@ import { priceLabel } from "@/config/event";
  * away and hides while the registration form is on screen, so it never covers
  * the form fields or duplicates a visible CTA.
  */
-export function StickyMobileCta() {
+export function StickyMobileCta({ label = `Register for ${priceLabel}` }: { label?: string }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function StickyMobileCta() {
         tabIndex={show ? 0 : -1}
         className={`btn-glow px-6 py-3.5 text-[0.95rem] shadow-2xl shadow-black/40 ${show ? "pointer-events-auto" : ""}`}
       >
-        Register for {priceLabel}
+        {label}
         <ArrowRight className="h-5 w-5" aria-hidden />
       </a>
     </div>

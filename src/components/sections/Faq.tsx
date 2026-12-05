@@ -1,16 +1,16 @@
 import { Plus } from "lucide-react";
-import { priceLabel } from "@/config/event";
+import { priceLabel, type Faq as FaqItem } from "@/config/event";
 import { getFaqs } from "@/lib/faqs";
 import { RegisterButton, SectionHeading } from "../ui";
 
 /** Native <details> accordion: keyboard and screen-reader accessible without JS. */
-export function Faq() {
+export function Faq({ items, ctaLabel = `Register Now for ${priceLabel}` }: { items?: FaqItem[]; ctaLabel?: string }) {
   return (
     <section className="bg-slate-50 py-14 sm:py-24 lg:py-28" aria-labelledby="faq-title">
       <div className="container max-w-3xl">
         <SectionHeading eyebrow="FAQ" title={<span id="faq-title">Frequently Asked Questions</span>} />
         <div className="mt-8 space-y-3 sm:mt-12">
-          {getFaqs().map((f, i) => (
+          {(items ?? getFaqs()).map((f, i) => (
             <details
               key={f.q}
               className="group rounded-2xl border border-slate-200 bg-white shadow-card open:shadow-lift"
@@ -27,7 +27,7 @@ export function Faq() {
           ))}
         </div>
         <div className="mt-12 text-center">
-          <RegisterButton label={`Register Now for ${priceLabel}`} />
+          <RegisterButton label={ctaLabel} />
         </div>
       </div>
     </section>

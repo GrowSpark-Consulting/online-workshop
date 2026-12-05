@@ -69,7 +69,15 @@ export function SectionHeading({
   );
 }
 
-export function PricePill({ dark = true, prefix = "Register for just" }: { dark?: boolean; prefix?: string }) {
+export function PricePill({
+  dark = true,
+  prefix = "Register for just",
+  price = priceLabel,
+}: {
+  dark?: boolean;
+  prefix?: string;
+  price?: string;
+}) {
   return (
     <div
       className={`inline-flex items-baseline gap-2 rounded-2xl border px-5 py-3 ${
@@ -78,7 +86,7 @@ export function PricePill({ dark = true, prefix = "Register for just" }: { dark?
     >
       <span className={`text-sm font-medium ${dark ? "text-slate-300" : "text-slate-600"}`}>{prefix}</span>
       <span className={`text-3xl font-extrabold tracking-tight ${dark ? "text-brand-300" : "text-brand-600"}`}>
-        {priceLabel}
+        {price}
       </span>
       <span className={`text-sm font-medium ${dark ? "text-slate-400" : "text-slate-500"}`}>only</span>
     </div>

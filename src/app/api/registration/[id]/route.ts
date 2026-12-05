@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
+import { getOffer, offerForKey } from "@/config/offers";
 import { syncRegistrationToCrm } from "@/lib/crm-sync";
 import { getStore } from "@/lib/db";
 import { isRazorpayConfigured } from "@/lib/env";
@@ -35,6 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     status: reg.status,
     firstName: reg.fullName.split(/\s+/)[0],
     eventName: reg.eventName,
+    offer: (reg.offerId ? getOffer(reg.offerId) : offerForKey(reg.eventSlug)).id,
     paidAt: reg.paidAt,
   });
 }

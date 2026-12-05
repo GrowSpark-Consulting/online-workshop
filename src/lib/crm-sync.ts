@@ -1,6 +1,7 @@
 import "server-only";
 import { crmConfig, type CrmFieldKey } from "@/config/crm";
 import { eventConfig } from "@/config/event";
+import { offerOfRegistration } from "@/config/offers";
 import { getStore, type Registration } from "@/lib/db";
 import { sendConfirmationEmail } from "@/lib/email";
 import { isEmailConfigured, isGsheetConfigured, isZohoConfigured } from "@/lib/env";
@@ -35,17 +36,21 @@ function istText(iso: string) {
 
 /** Human-readable summary for Zoho's standard Description field. */
 export function crmDescription(r: Registration) {
+  const offer = offerOfRegistration(r);
   return [
-    `Workshop: ${r.eventName}${r.eventDate ? ` – ${r.eventDate}` : ""}`,
-    `Registration fee: ₹${r.amountPaise / 100}`,
+    offer.id === "workshop"
+      ? `Workshop: ${r.eventName}${r.eventDate ? ` – ${r.eventDate}` : ""}`
+      : `Service: ${r.eventName} (${[offer.schedule.duration, offer.schedule.format].filter(Boolean).join(", ")})`,
+    `${offer.id === "workshop" ? "Registration" : "Consultation"} fee: ₹${r.amountPaise / 100}`,
     `Payment status: ${crmConfig.paymentStatusLabels[r.status]}`,
     r.paidAt ? `Paid at: ${istText(r.paidAt)}` : null,
     r.razorpayPaymentId ? `Razorpay payment ID: ${r.razorpayPaymentId}` : null,
     r.razorpayOrderId ? `Razorpay order ID: ${r.razorpayOrderId}` : null,
     `Industry: ${r.industry}`,
+    r.topic ? `Wants to discuss: ${r.topic}` : null,
     `Registered at: ${istText(r.createdAt)}`,
     `Registration ID: ${r.id}`,
-    `Source: ${crmConfig.leadSourceValue}`,
+    `Source: ${offer.sheetLeadSource}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -68,7 +73,7 @@ export function buildCrmRecord(r: Registration): Record<string, unknown> {
     razorpayPaymentId: r.razorpayPaymentId ?? undefined,
     registrationDate: toZohoDateTime(r.createdAt),
     paidDate: r.paidAt ? toZohoDateTime(r.paidAt) : undefined,
-    leadSource: crmConfig.zohoLeadSourceValue,
+    leadSource: offerOfRegistration(r).zohoLeadSource,
     description: crmDescription(r),
   };
   const record: Record<string, unknown> = {};

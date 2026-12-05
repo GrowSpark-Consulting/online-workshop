@@ -22,9 +22,30 @@ Checks: `npm run typecheck` · `npm run lint`
 
 ---
 
+## Pages and offers
+
+| Page | What it sells | Settings |
+| --- | --- | --- |
+| `/` | The Business Scaling Lab workshop (₹199) | `src/config/event.ts` |
+| `/consultation` | 1:1 Business Growth Consultation (₹199 · 60 min · online video call) | `src/config/offers.ts` |
+
+Both use the same form, Razorpay payment, database, confirmation email, Google Sheet and Zoho
+sync. Per offer (`src/config/offers.ts`): price, wording on the confirmation page and email,
+Google Sheet tab (**Workshop** / **Consultation**), sheet *Lead Source* and Zoho *Lead Source*
+(consultation: **Growth Audit Paid**).
+
+Consultation specifics:
+- No date/time is chosen on the page – after payment your team contacts the person to schedule.
+- The form has an optional **"What would you like to discuss?"** box; it appears in the sheet
+  (*Discussion Topic* column), in Zoho's Description and in the confirmation email.
+- A paid booking blocks a second payment with the same email/phone for **30 days**
+  (`rebookAfterDays`); after that the person can book again.
+
+---
+
 ## Edit content (no code changes needed)
 
-Everything event-specific lives in **`src/config/event.ts`**:
+Everything workshop-specific lives in **`src/config/event.ts`**:
 
 | What | Field |
 | --- | --- |

@@ -2,8 +2,9 @@ import { CalendarDays, Clock, MonitorPlay, Timer } from "lucide-react";
 import { eventConfig } from "@/config/event";
 
 /** Workshop date / time / format / duration from eventConfig.schedule. Renders nothing until set. */
-export function scheduleItems() {
-  const { schedule } = eventConfig;
+type Schedule = { date: string | null; time: string | null; format: string | null; duration: string | null };
+
+export function scheduleItems(schedule: Schedule = eventConfig.schedule) {
   return [
     schedule.date && { icon: CalendarDays, label: "Date", text: schedule.date },
     schedule.time && { icon: Clock, label: "Time", text: schedule.time },
@@ -25,12 +26,15 @@ export function ScheduleChips({
   tone = "dark",
   align = "start",
   className = "",
+  schedule,
 }: {
   tone?: "dark" | "light";
   align?: "start" | "center" | "responsive";
   className?: string;
+  /** Defaults to the workshop schedule. */
+  schedule?: Schedule;
 }) {
-  const items = scheduleItems();
+  const items = scheduleItems(schedule);
   if (items.length === 0) return null;
   const justify =
     align === "center" ? "justify-center" : align === "responsive" ? "justify-center lg:justify-start" : "justify-start";

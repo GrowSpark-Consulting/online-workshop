@@ -13,6 +13,10 @@ export type Registration = {
   eventName: string;
   /** Workshop date this registration is for (eventConfig.schedule.date at sign-up). */
   eventDate?: string | null;
+  /** Offer booked ("workshop" | "consultation"); older rows without it are workshop. */
+  offerId?: string | null;
+  /** Consultation: what the person wants to discuss (optional). */
+  topic?: string | null;
 
   fullName: string;
   /** E.164, e.g. +919876543210 */

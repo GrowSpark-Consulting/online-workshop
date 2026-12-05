@@ -6,7 +6,7 @@ import { eventConfig } from "@/config/event";
  * Hero portrait with two small illustrative overlays (growth curve and 90-day
  * blueprint). The overlays contain no real numbers or statistics.
  */
-export function HeroVisual() {
+export function HeroVisual({ badge = "90-Day Blueprint" }: { badge?: string }) {
   const { host } = eventConfig;
   return (
     <div className="relative mx-auto w-full max-w-[300px] sm:max-w-[400px] lg:max-w-[460px]">
@@ -68,7 +68,7 @@ export function HeroVisual() {
           aria-hidden
         >
           <p className="flex items-center gap-1.5 text-xs font-bold text-white sm:text-sm">
-            <CheckCircle2 className="h-4 w-4 text-brand-400" /> 90-Day Blueprint
+            <CheckCircle2 className="h-4 w-4 text-brand-400" /> {badge}
           </p>
           <div className="mt-2 space-y-1.5">
             <div className="h-1.5 w-24 rounded-full bg-brand-400/70 sm:w-28" />

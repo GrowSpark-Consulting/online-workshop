@@ -1,5 +1,6 @@
 import "server-only";
 import { crmConfig } from "@/config/crm";
+import { offerOfRegistration } from "@/config/offers";
 import type { Registration } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -22,6 +23,7 @@ function ist(iso: string | null) {
 }
 
 export function buildSheetRecord(r: Registration) {
+  const offer = offerOfRegistration(r);
   return {
     registrationId: r.id,
     registeredAt: ist(r.createdAt),
@@ -38,10 +40,46 @@ export function buildSheetRecord(r: Registration) {
     razorpayOrderId: r.razorpayOrderId ?? "",
     razorpayPaymentId: r.razorpayPaymentId ?? "",
     paidAt: ist(r.paidAt),
-    leadSource: crmConfig.leadSourceValue,
+    leadSource: offer.sheetLeadSource,
     updatedAt: ist(r.updatedAt),
-    // Column Q – the website sends the email (Resend) and reports when.
+    // The website sends the email (Resend) and reports when.
     confirmationEmailSentAt: ist(r.confirmationEmailSentAt ?? null),
+    topic: r.topic ?? "",
+  };
+}
+
+/**
+ * Sheet tab and columns for a registration. The Apps Script writes exactly
+ * these headers and values, so adding or renaming a column here needs no
+ * script change. Column A must stay "Registration ID" (rows are matched on it).
+ */
+export function buildSheetRow(r: Registration) {
+  const offer = offerOfRegistration(r);
+  const rec = buildSheetRecord(r);
+  const columns: [string, string][] = [
+    ["Registration ID", rec.registrationId],
+    ["Registered At (IST)", rec.registeredAt],
+    ["Full Name", rec.fullName],
+    ["Phone", rec.phone],
+    ["Email", rec.email],
+    ["Business Name", rec.businessName],
+    ["Industry", rec.industry],
+    ["City", rec.city],
+    [offer.id === "workshop" ? "Event" : "Service", rec.eventName],
+    ["Fee (₹)", rec.fee],
+    ["Payment Status", rec.paymentStatus],
+    ["Razorpay Order ID", rec.razorpayOrderId],
+    ["Razorpay Payment ID", rec.razorpayPaymentId],
+    ["Paid At (IST)", rec.paidAt],
+    ["Lead Source", rec.leadSource],
+    ["Last Updated (IST)", rec.updatedAt],
+    ["Confirmation Email Sent (IST)", rec.confirmationEmailSentAt],
+  ];
+  if (offer.askTopic) columns.push(["Discussion Topic", rec.topic]);
+  return {
+    sheet: offer.sheetTab,
+    headers: columns.map(([h]) => h),
+    values: columns.map(([, v]) => v),
   };
 }
 
@@ -57,7 +95,9 @@ export async function upsertSheetRow(r: Registration) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret, record: buildSheetRecord(r) }),
+    // "row" (tab + headers + values) is used by the current Code.gs; "record" keeps
+    // older script versions working until the script is updated.
+    body: JSON.stringify({ secret, row: buildSheetRow(r), record: buildSheetRecord(r) }),
     redirect: "follow", // Apps Script answers via a redirect to googleusercontent.com
     cache: "no-store",
     signal: AbortSignal.timeout(25_000),

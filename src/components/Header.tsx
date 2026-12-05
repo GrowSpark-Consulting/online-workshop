@@ -5,7 +5,7 @@ import { priceLabel } from "@/config/event";
 import { Logo } from "./Logo";
 
 /** Minimal header: logo + one registration CTA. No navigation menu, by design. */
-export function Header() {
+export function Header({ ctaLabel = `Register for ${priceLabel}` }: { ctaLabel?: string }) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export function Header() {
           href="#register"
           className="hidden rounded-full bg-white px-5 py-2.5 text-sm font-bold text-ink-950 transition hover:bg-brand-100 sm:inline-flex"
         >
-          Register for {priceLabel}
+          {ctaLabel}
         </a>
       </div>
     </header>

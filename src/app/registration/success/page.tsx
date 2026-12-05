@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { SuccessStatus } from "./SuccessStatus";
 
 export const metadata: Metadata = {
-  title: "Registration Status | The Business Scaling Lab",
+  title: "Registration Status | Grow Spark Consulting",
   robots: { index: false, follow: false },
 };
 

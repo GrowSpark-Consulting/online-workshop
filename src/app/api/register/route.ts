@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
-import { amountInPaise, eventConfig } from "@/config/event";
+import { eventConfig } from "@/config/event";
+import { getOffer, offerAmountPaise } from "@/config/offers";
 import { processCrmQueue, syncRegistrationToCrm } from "@/lib/crm-sync";
 import { getStore, type Registration } from "@/lib/db";
 import { env, isRazorpayConfigured } from "@/lib/env";
 import { logger, maskEmail } from "@/lib/logger";
-import { currentEditionKey, editionKeysToMatch } from "@/lib/edition";
+import { blocksRebooking, currentEditionKey, editionKeysToMatch } from "@/lib/edition";
 import { createOrder, fetchOrder } from "@/lib/razorpay";
 import { reconcileWithRazorpay, withChange } from "@/lib/registration-service";
 import { clientIp, isSameOrigin, jsonError, jsonOk, rateLimit } from "@/lib/request";
@@ -35,12 +36,14 @@ export async function POST(req: Request) {
   const email = input.email.toLowerCase();
   const phone = normaliseIndianMobile(input.phone)!;
   const industry = input.industry === "Other" ? `Other – ${input.industryOther}` : input.industry;
+  const offer = getOffer(input.offer);
+  const amountInPaise = offerAmountPaise(offer);
   const store = getStore();
   const now = new Date().toISOString();
 
   try {
     // ── 1. Save (or update) the registration BEFORE any payment step ──────────
-    let reg = await store.findByContact(editionKeysToMatch(), email, phone);
+    let reg = await store.findByContact(editionKeysToMatch(offer), email, phone);
 
     if (reg && reg.status !== "paid" && reg.razorpayOrderId && isRazorpayConfigured()) {
       // A previous attempt may have succeeded (e.g. webhook not yet received).
@@ -52,6 +55,9 @@ export async function POST(req: Request) {
         logger.warn("Reconcile before retry failed", { registrationId: existingId, err });
       }
     }
+
+    // An older paid consultation doesn't block a new booking (offer.rebookAfterDays).
+    if (reg?.status === "paid" && !blocksRebooking(offer, reg.paidAt)) reg = null;
 
     if (reg?.status === "paid") {
       const paidId = reg.id;
@@ -66,6 +72,7 @@ export async function POST(req: Request) {
       businessName: input.businessName,
       industry,
       city: input.city,
+      topic: offer.askTopic && input.topic ? input.topic : null,
       ipAddress: ip,
       userAgent: req.headers.get("user-agent")?.slice(0, 300) ?? null,
     };
@@ -75,12 +82,13 @@ export async function POST(req: Request) {
     } else {
       const fresh: Registration = {
         id: randomUUID(),
-        eventSlug: currentEditionKey(),
-        eventDate: eventConfig.schedule.date,
-        eventName: eventConfig.name,
+        eventSlug: currentEditionKey(offer),
+        eventDate: offer.schedule.date,
+        eventName: offer.name,
+        offerId: offer.id,
         ...details,
         amountPaise: amountInPaise,
-        currency: eventConfig.currency,
+        currency: offer.currency,
         status: "pending_payment",
         razorpayOrderId: null,
         razorpayPaymentId: null,
@@ -129,9 +137,9 @@ export async function POST(req: Request) {
     if (!orderId) {
       const order = await createOrder({
         amountPaise: amountInPaise,
-        currency: eventConfig.currency,
-        receipt: `bsl_${reg.id.replace(/-/g, "").slice(0, 32)}`,
-        notes: { registration_id: reg.id, event: currentEditionKey() },
+        currency: offer.currency,
+        receipt: `${offer.receiptPrefix}_${reg.id.replace(/-/g, "").slice(0, 32)}`,
+        notes: { registration_id: reg.id, event: currentEditionKey(offer) },
       });
       orderId = order.id;
       logger.info("Razorpay order created", { registrationId: reg.id, orderId });
@@ -142,7 +150,7 @@ export async function POST(req: Request) {
       withChange(cur, {
         razorpayOrderId: finalOrderId,
         amountPaise: amountInPaise,
-        currency: eventConfig.currency,
+        currency: offer.currency,
         status: "pending_payment",
         checkoutAttempts: cur.checkoutAttempts + 1,
       }),
@@ -151,13 +159,14 @@ export async function POST(req: Request) {
     return jsonOk({
       registrationId: reg.id,
       keyId: env.razorpay.keyId,
-      order: { id: finalOrderId, amount: amountInPaise, currency: eventConfig.currency },
+      order: { id: finalOrderId, amount: amountInPaise, currency: offer.currency },
       prefill: { name: reg.fullName, email: reg.email, contact: reg.phone },
-      eventName: eventConfig.name,
+      eventName: offer.name,
+      offer: offer.id,
       organiser: eventConfig.organiser,
     });
   } catch (err) {
     logger.error("Registration failed", { err, email: maskEmail(email) });
-    return jsonError(500, "We couldn't start your registration. Please try again in a moment.");
+    return jsonError(500, `We couldn't start your ${offer.noun === "workshop" ? "registration" : "booking"}. Please try again in a moment.`);
   }
 }

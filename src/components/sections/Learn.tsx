@@ -35,13 +35,22 @@ const topics = [
   },
 ];
 
-export function Learn() {
+export function Learn({
+  eyebrow = "What you will learn",
+  title = "Six Areas That Decide How Far Your Business Can Scale",
+  intro,
+}: {
+  eyebrow?: string;
+  title?: string;
+  intro?: string;
+}) {
   return (
     <section className="bg-slate-50 py-14 sm:py-24 lg:py-28" aria-labelledby="learn-title">
       <div className="container">
         <SectionHeading
-          eyebrow="What you will learn"
-          title={<span id="learn-title">Six Areas That Decide How Far Your Business Can Scale</span>}
+          eyebrow={eyebrow}
+          title={<span id="learn-title">{title}</span>}
+          intro={intro}
         />
         <ul className="mt-10 grid gap-3 sm:mt-14 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {topics.map((t, i) => (

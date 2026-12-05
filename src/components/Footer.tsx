@@ -3,7 +3,7 @@ import { Mail, Phone } from "lucide-react";
 import { eventConfig } from "@/config/event";
 import { Logo } from "./Logo";
 
-export function Footer() {
+export function Footer({ title = eventConfig.name }: { title?: string }) {
   const { contact } = eventConfig;
   const year = new Date().getFullYear();
   return (
@@ -12,7 +12,7 @@ export function Footer() {
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div>
             <Logo />
-            <p className="mt-4 text-sm">{eventConfig.name}</p>
+            <p className="mt-4 text-sm">{title}</p>
           </div>
           <ul className="space-y-2 text-sm">
             <li className="flex items-center gap-2">

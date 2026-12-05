@@ -1,33 +1,40 @@
-import { eventConfig } from "@/config/event";
+import { type Offer } from "@/config/offers";
 
 /**
- * Each workshop date is a separate "edition". Registrations are de-duplicated
- * per edition, so someone who attended one date can register again when the
- * page is reused for a new date (just change eventConfig.schedule.date).
- *
- * Key format: "<slug>--<date-slug>", e.g. "business-scaling-lab--friday-4-december-2026".
+ * Registrations are stored under a key per offer "edition":
+ *  • Workshop: one edition per date, so someone who attended one date can
+ *    register again when the page is reused for a new date.
+ *    Key: "<slug>--<date-slug>", e.g. "business-scaling-lab--friday-4-december-2026".
+ *  • Consultation: one key ("consultation"); repeat bookings are allowed once
+ *    the previous paid booking is older than offer.rebookAfterDays.
  */
-export function currentEditionKey(): string {
-  const date = eventConfig.schedule.date;
-  if (!date) return eventConfig.slug;
+export function currentEditionKey(offer: Offer): string {
+  const date = offer.rebookAfterDays === null ? offer.schedule.date : null;
+  if (!date) return offer.keyPrefix;
   const dateSlug = date
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `${eventConfig.slug}--${dateSlug}`;
+  return `${offer.keyPrefix}--${dateSlug}`;
 }
 
 /**
- * Registrations made before editions existed were stored under the plain slug.
- * They all belong to the 4 December 2026 workshop, so keep matching them for
- * that date only (prevents paying twice for it).
+ * Workshop registrations made before editions existed were stored under the
+ * plain slug. They all belong to the 4 December 2026 workshop.
  */
 const LEGACY_KEYS: Record<string, string[]> = {
   "business-scaling-lab--friday-4-december-2026": ["business-scaling-lab"],
 };
 
 /** Keys whose paid registrations count as "already registered" right now. */
-export function editionKeysToMatch(): string[] {
-  const key = currentEditionKey();
+export function editionKeysToMatch(offer: Offer): string[] {
+  const key = currentEditionKey(offer);
   return [key, ...(LEGACY_KEYS[key] ?? [])];
+}
+
+/** For offers with a re-book window: is this paid booking still recent enough to block a new one? */
+export function blocksRebooking(offer: Offer, paidAt: string | null): boolean {
+  if (offer.rebookAfterDays === null) return true;
+  if (!paidAt) return true;
+  return Date.now() - new Date(paidAt).getTime() < offer.rebookAfterDays * 86_400_000;
 }

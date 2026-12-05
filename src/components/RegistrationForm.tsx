@@ -3,7 +3,8 @@
 import { AlertCircle, ChevronDown, Loader2, Lock, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { eventConfig, priceLabel } from "@/config/event";
+import { eventConfig } from "@/config/event";
+import { getOffer, offerPriceLabel, type OfferId } from "@/config/offers";
 import { registrationSchema, type FieldErrors, type FieldName } from "@/lib/validation";
 
 type Values = {
@@ -14,6 +15,7 @@ type Values = {
   industry: string;
   industryOther: string;
   city: string;
+  topic: string;
   website: string; // honeypot
 };
 
@@ -41,9 +43,8 @@ declare global {
   }
 }
 
-const STORAGE_KEY = `gs-registration:${eventConfig.slug}`;
-const EMPTY: Values = { fullName: "", phone: "", email: "", businessName: "", industry: "", industryOther: "", city: "", website: "" };
-const FIELD_ORDER: FieldName[] = ["fullName", "phone", "email", "businessName", "industry", "industryOther", "city"];
+const EMPTY: Values = { fullName: "", phone: "", email: "", businessName: "", industry: "", industryOther: "", city: "", topic: "", website: "" };
+const FIELD_ORDER: FieldName[] = ["fullName", "phone", "email", "businessName", "industry", "industryOther", "city", "topic"];
 const TN_CITIES = [
   "Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tiruppur", "Erode", "Vellore",
   "Tirunelveli", "Thoothukudi", "Thanjavur", "Dindigul", "Karur", "Namakkal", "Hosur", "Kanchipuram",
@@ -78,7 +79,11 @@ async function postJson<T>(url: string, body: unknown): Promise<{ status: number
   return { status: res.status, data };
 }
 
-export function RegistrationForm() {
+export function RegistrationForm({ offerId = "workshop" }: { offerId?: OfferId }) {
+  const offer = getOffer(offerId);
+  const priceLabel = offerPriceLabel(offer);
+  const isWorkshop = offer.id === "workshop";
+  const STORAGE_KEY = `gs-registration:${offer.id === "workshop" ? eventConfig.slug : offer.id}`;
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<Values>(EMPTY);
@@ -106,7 +111,7 @@ export function RegistrationForm() {
     } catch {
       /* storage unavailable */
     }
-  }, []);
+  }, [STORAGE_KEY]);
 
   useEffect(() => {
     try {
@@ -116,7 +121,7 @@ export function RegistrationForm() {
     } catch {
       /* storage unavailable */
     }
-  }, [values]);
+  }, [values, STORAGE_KEY]);
 
   // Warm up the checkout script when the form comes into view.
   useEffect(() => {
@@ -138,7 +143,7 @@ export function RegistrationForm() {
     setErrors((e) => ({ ...e, [name]: issue }));
   }, []);
 
-  const onChange = (name: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const onChange = (name: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const next = { ...values, [name]: e.target.value };
     setValues(next);
     if (errors[name as FieldName]) validateField(name as FieldName, next);
@@ -161,7 +166,7 @@ export function RegistrationForm() {
     if (busyRef.current) return; // prevent duplicate submissions
     setMessage(null);
 
-    const parsed = registrationSchema.safeParse(values);
+    const parsed = registrationSchema.safeParse({ ...values, offer: offer.id });
     if (!parsed.success) {
       const errs: FieldErrors = {};
       for (const i of parsed.error.issues) {
@@ -179,7 +184,7 @@ export function RegistrationForm() {
     try {
       // 1. Validate + save registration on the server and create the Razorpay order.
       const [{ status, data }, scriptOk] = await Promise.all([
-        postJson<RegisterResponse>("/api/register", values),
+        postJson<RegisterResponse>("/api/register", { ...values, offer: offer.id, topic: offer.askTopic ? values.topic : "" }),
         loadRazorpay(),
       ]);
 
@@ -190,7 +195,7 @@ export function RegistrationForm() {
       }
       if (!data.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
       if (data.alreadyRegistered && data.registrationId) {
-        router.push(`/registration/success?rid=${data.registrationId}&already=1`);
+        router.push(`/registration/success?rid=${data.registrationId}&already=1&o=${offer.id}`);
         return;
       }
       if (!scriptOk || !window.Razorpay) {
@@ -208,7 +213,7 @@ export function RegistrationForm() {
         currency: order.currency,
         order_id: order.id,
         name: data.organiser,
-        description: `${data.eventName} – Registration`,
+        description: `${data.eventName} – ${isWorkshop ? "Registration" : "Booking"}`,
         prefill,
         notes: { registration_id: registrationId },
         theme: { color: "#10B981" },
@@ -240,7 +245,7 @@ export function RegistrationForm() {
               } catch {
                 /* ignore */
               }
-              router.push(`/registration/success?rid=${registrationId}`);
+              router.push(`/registration/success?rid=${registrationId}&o=${offer.id}`);
               return;
             }
             throw new Error(v.error ?? "We couldn't verify your payment.");
@@ -293,7 +298,7 @@ export function RegistrationForm() {
             </p>
             <p className="mt-0.5">
               {phase === "cancelled"
-                ? "Your details are saved. Click the button below whenever you're ready to complete your registration."
+                ? `Your details are saved. Click the button below whenever you're ready to complete your ${isWorkshop ? "registration" : "booking"}.`
                 : message}
               {phase === "failed" && " Your details are saved — you can try again with the same or a different payment method."}
             </p>
@@ -380,6 +385,24 @@ export function RegistrationForm() {
         </Field>
       )}
 
+      {offer.askTopic && (
+        <Field label="What would you like to discuss?" name="topic" error={errors.topic} optional hint="Optional – helps us prepare for your session.">
+          {(p) => (
+            <textarea
+              {...p}
+              required={false}
+              rows={3}
+              value={values.topic}
+              onChange={onChange("topic")}
+              onBlur={onBlur("topic")}
+              placeholder="e.g. Sales have stalled for 6 months; I want to know what to fix first."
+              maxLength={500}
+              className={`${p.className} resize-y`}
+            />
+          )}
+        </Field>
+      )}
+
       {/* Honeypot (hidden from people and screen readers) */}
       <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden>
         <label>
@@ -394,7 +417,7 @@ export function RegistrationForm() {
       </button>
 
       <p id="form-status" className="text-center text-sm text-slate-500" aria-live="polite">
-        {busy ? buttonLabel : "Your details are kept private and used only for this workshop."}
+        {busy ? buttonLabel : `Your details are kept private and used only for this ${offer.noun}.`}
       </p>
     </form>
   );
@@ -404,7 +427,7 @@ type FieldProps = {
   id: string;
   name: FieldName;
   className: string;
-  required: true;
+  required: boolean;
   "aria-invalid": boolean;
   "aria-describedby"?: string;
 };
@@ -414,12 +437,14 @@ function Field({
   name,
   error,
   hint,
+  optional = false,
   children,
 }: {
   label: string;
   name: FieldName;
   error?: string;
   hint?: string;
+  optional?: boolean;
   children: (props: FieldProps) => React.ReactNode;
 }) {
   const id = useId();
@@ -429,9 +454,14 @@ function Field({
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-900">
-        {label} <span className="text-rose-500" aria-hidden>*</span>
+        {label}{" "}
+        {optional ? (
+          <span className="font-normal text-slate-400">(optional)</span>
+        ) : (
+          <span className="text-rose-500" aria-hidden>*</span>
+        )}
       </label>
-      {children({ id, name, className: "field-input", required: true, "aria-invalid": !!error, "aria-describedby": describedBy })}
+      {children({ id, name, className: "field-input", required: !optional, "aria-invalid": !!error, "aria-describedby": describedBy })}
       {error ? (
         <p id={errId} className="mt-1.5 flex items-center gap-1.5 text-sm font-medium text-rose-600">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />

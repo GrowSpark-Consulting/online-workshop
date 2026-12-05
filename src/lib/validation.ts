@@ -46,6 +46,10 @@ export const registrationSchema = z
       .refine((v) => eventConfig.industries.includes(v), "Please select your industry."),
     industryOther: z.string().trim().max(100, "Industry must be 100 characters or fewer.").optional().default(""),
     city: text("City", 2, 80),
+    /** Which offer is being booked (defaults to the workshop). */
+    offer: z.enum(["workshop", "consultation"]).optional().default("workshop"),
+    /** Optional: what the person wants to discuss (consultation). */
+    topic: z.string().trim().max(500, "Please keep this under 500 characters.").optional().default(""),
     /** Honeypot – real users never see or fill this field. */
     website: z.string().max(0).optional().default(""),
   })
